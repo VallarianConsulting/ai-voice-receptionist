@@ -1,0 +1,16 @@
+{
+  "type": "query",
+  "function": {
+    "name": "vallarian_knowledge"
+  },
+  "knowledgeBases": [
+    {
+      "name": "vallarian-knowledge",
+      "provider": "google",
+      "description": "Facts about Vallarian, the consulting group: who we are, <FOUNDER_NAME> (founder), consulting services, our products (<PRODUCT_LIST>), and how we handle AI and privacy.",
+      "fileIds": [
+        "<CLIENT_KB_FILE_ID_1>"
+      ]
+    }
+  ]
+}

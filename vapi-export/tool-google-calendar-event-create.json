@@ -1,0 +1,7 @@
+{
+  "type": "google.calendar.event.create",
+  "function": {
+    "name": "bookDiscoveryCall",
+    "description": "Book a 30-minute discovery call once the caller picks a free time. Always use calendarId <CLIENT_CALENDAR_ID> and timeZone America/New_York. Summary: 'Discovery call: <name> (<company>) - <topic>'. Put the caller's email in attendees."
+  }
+}
