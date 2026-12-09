@@ -1,5 +1,5 @@
 // Usage: VAPI_PRIVATE_KEY=... node install.mjs client.json [--live]   (dry run unless --live)
-// client.json may carry `businessInfoDir` (VAL-1330 shared source, Eric 2026-12-09): a directory of
+// client.json may carry `businessInfoDir` (shared source, Eric 2026-12-09): a directory of
 // .md files that BOTH the chatbot (its `docsDir`) and this installer read — one source per client.
 // When present, install.mjs uploads each file to Vapi (POST /file) and fills the knowledge tool's
 // fileIds with the returned ids; the hand-pasted CLIENT_KB_FILE_ID config value is only the
@@ -24,19 +24,19 @@ function readBusinessInfo(bizDir) {
   try {
     entries = fs.readdirSync(bizDir, { withFileTypes: true });
   } catch {
-    throw new Error(`businessInfoDir ${bizDir}: directory not found — the shared business-info source (VAL-1330) must be a directory of .md files`);
+    throw new Error(`businessInfoDir ${bizDir}: directory not found — the shared business-info source must be a directory of .md files`);
   }
   const names = entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).map((e) => e.name).sort();
   if (names.length === 0) {
-    throw new Error(`businessInfoDir ${bizDir}: no .md files — the shared business-info source (VAL-1330) must be a directory of .md files`);
+    throw new Error(`businessInfoDir ${bizDir}: no .md files — the shared business-info source must be a directory of .md files`);
   }
   return names.map((name) => ({ name, text: fs.readFileSync(path.join(bizDir, name), 'utf8') }));
 }
 
-// Upload each file to Vapi's /file and collect the ids. VERIFIED 2026-12-09 against a live key
-// (Kira-prime ran it, the key is in the vault; result on kira-infra #958): /file 200 — Vapi sets
-// the purpose itself, no purpose field needed — and the --live install put the 5 uploaded files in
-// the knowledge tool. Test assistant, tools and files deleted after. The shape stays one place:
+// Upload each file to Vapi's /file and collect the ids. VERIFIED 2026-12-09 against a live key:
+// /file 200 — Vapi sets the purpose itself, no purpose field needed — and the --live install put
+// the 5 uploaded files in the knowledge tool. Test assistant, tools and files deleted after.
+// The shape stays one place:
 // if Vapi's API ever changes, change it HERE and nowhere else.
 async function uploadBusinessInfo(files, key, fetch) {
   const ids = [];

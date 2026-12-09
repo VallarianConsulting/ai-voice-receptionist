@@ -13,7 +13,7 @@ const stub = () => { const calls = []; let n = 0;
     calls.push({ url, method: o.method, body: typeof o.body === 'string' ? JSON.parse(o.body) : o.body, auth: o.headers.Authorization });
     return { ok: true, status: 201, json: async () => ({ id: 'id-' + (++n) }) }; };
   return { calls, fetch }; };
-// a throwaway business-info directory: the one source both products read (VAL-1330 shared-source design)
+// a throwaway business-info directory: the one source both products read (shared-source design)
 const bizdir = (files = { 'about.md': '# About\n', 'faq.md': '# FAQ\n' }) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bizinfo-'));
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(d, name), text);
@@ -36,9 +36,9 @@ test('missing placeholder value throws before any request', async () => {
   assert.equal(s.calls.length, 0);
 });
 
-// ---- the shared business-info source (VAL-1330, Eric 2026-12-09): the SAME directory both the
+// ---- the shared business-info source (Eric 2026-12-09): the SAME directory both the
 // chatbot (docsDir) and the receptionist read. The receptionist side uploads it to Vapi instead of
-// a hand-pasted file id. Red-first: these failed against install.mjs as exported (#922). ----
+// a hand-pasted file id. Red-first: these failed against install.mjs as first exported. ----
 
 test('businessInfoDir dry run: no requests, the plan names every md file with a synthetic id', async () => {
   const dir = bizdir();
@@ -92,11 +92,11 @@ test('legacy path untouched: with no businessInfoDir the config-supplied file id
   assert.deepEqual(kbTool.body.knowledgeBases[0].fileIds, ['file-1'], 'the config-supplied id survives verbatim');
 });
 
-// The shared rule (VAL-1330, kira-infra spec "Shared business-info source"): the canonical
-// not-sure line is the chatbot's NOT_SURE_TEXT (the ask-your-business package's server/answer.ts).
-// The export's system prompt must carry it VERBATIM, so a per-client rewrite that drops it goes red
-// here. Kira-prime 2026-12-09: "Align the export prompt's wording to the same line (prompt text only,
-// plus your pin test)." Red-first: this failed against the export as merged in #922.
+// The shared rule: the canonical not-sure line is the chatbot's NOT_SURE_TEXT (the
+// ask-your-business package's server/answer.ts). The export's system prompt must carry it
+// VERBATIM, so a per-client rewrite that drops it goes red here. The instruction
+// (2026-12-09): "Align the export prompt's wording to the same line (prompt text only,
+// plus your pin test)." Red-first: this failed against the export as first merged.
 test('the shared rule is pinned: the export prompt carries NOT_SURE_TEXT verbatim', () => {
   const a = JSON.parse(fs.readFileSync(new URL('./vapi-export/assistant.json', import.meta.url), 'utf8'));
   const content = a.model.messages[0].content;
