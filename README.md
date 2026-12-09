@@ -14,7 +14,7 @@ Exported 2026-12-07 (read-only GETs) from our live assistant "Laureline - Vallar
 ## Placeholders a client install fills
 - `<CLIENT_MAKE_WEBHOOK_URL>`: where the end-of-call report is posted (client's own Make scenario or other receiver).
 - `<CLIENT_CALENDAR_ID>`: the shared Google calendar id (appears in both calendar tool descriptions). Also change `timeZone America/New_York`, the 30-minute length and the summary format in those descriptions.
-- `<CLIENT_KB_FILE_ID_1>`: id of the knowledge file uploaded to the client's Vapi (`POST /file`).
+- `<CLIENT_KB_FILE_ID_1>`: id of the knowledge file uploaded to the client's Vapi (`POST /file`). Only needed when uploading by hand — with `businessInfoDir` in `client.json`, `install.mjs` uploads the files itself and fills this in (see below).
 - `<TOOL_ID_*>` in `assistant.json`: filled automatically by `install.mjs` from the created tool ids.
 - `<CLIENT_PHONE_NUMBER>`, `<ASSISTANT_ID>` in `phone-number.json`: manual.
 - `<PRODUCT_1>`/`<PRODUCT_2>`/`<PRODUCT_3>` (system prompt) and `<PRODUCT_LIST>` (system prompt
@@ -24,10 +24,13 @@ Exported 2026-12-07 (read-only GETs) from our live assistant "Laureline - Vallar
 
 ## Install order
 1. Client Vapi account exists, Google Calendar connected in it using a dedicated Google account that only has the booking calendar (not a personal or staff account), knowledge file uploaded.
-2. Write `client.json`: `{"CLIENT_MAKE_WEBHOOK_URL": "...", "CLIENT_CALENDAR_ID": "...", "CLIENT_KB_FILE_ID_1": "..."}`.
+2. Write `client.json`: `{"CLIENT_MAKE_WEBHOOK_URL": "...", "CLIENT_CALENDAR_ID": "...", "CLIENT_KB_FILE_ID_1": "..."}` — or put `businessInfoDir` in it and let `install.mjs` upload the knowledge files for you (next section).
 3. Dry run: `node install.mjs client.json` prints the 4 requests (3 tools, then the assistant). No network.
 4. Live: `VAPI_PRIVATE_KEY=<client key> node install.mjs client.json --live`. Creates the tools first (`POST /tool` x3), then `POST /assistant` with the new tool ids, prints the assistant id. Tests: `node --test install.test.mjs` (stubbed fetch).
 5. Number: in the client dashboard buy or import a number and attach the assistant (`POST /phone-number`, see `phone-number.json`). Not scripted.
+
+## Business-info directory: one source, two products
+Put `businessInfoDir` in `client.json`, pointing at the client's business-info directory — about, FAQ, hours, prices, policies, one `.md` file each. `install.mjs` uploads every file to Vapi (`POST /file`) and fills the knowledge tool's `fileIds` with the returned ids, so the hand-pasted `CLIENT_KB_FILE_ID_N` values are only the fallback for a client who uploaded by hand. That SAME directory is the one source both Vallarian products read: the ask-your-business chatbot ingests it via its `docsDir`, and this installer uploads it via `businessInfoDir`. One directory, two products, no second copy to drift. The shared sample is `kits/vallarian-demo/` in ask-your-business — the Vallarian demo business, canonical there, never forked per product. The shared rule — *"I'm not sure. Want me to pass this to the team?"* — is carried verbatim by the assistant's system prompt, and a pin test in `install.test.mjs` fails if a per-client rewrite drops it.
 
 ## Calendar tools: pinning the calendar (security)
 Problem: in our export, `calendarId` and `timeZone` are only a sentence in the tool `description` ("Always use calendarId ..."). Vapi documents both as fields the model fills in, defaulting to the connected account's primary calendar (https://docs.vapi.ai/tools/google-calendar). A caller could talk the model into checking or booking another calendar on the same Google account. Vapi's tool API (https://docs.vapi.ai/api-reference/tools/create) shows no fixed or const calendarId/timeZone setting for `google.calendar.*` tools: only `function`, `messages` and `rejectionPlan` (and the live tool JSON has none). The dashboard doc screenshot mentions Calendar ID and Timezone fields on the tool editor; whether those are stored as fixed values is NOT confirmed from the API, so check by GET `/tool/<id>` after setting them there.
